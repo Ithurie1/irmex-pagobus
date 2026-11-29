@@ -1,9 +1,14 @@
 package com.irmex.admin.domain.usecase
 
+import com.irmex.admin.domain.model.Documento
 import com.irmex.admin.domain.model.Outcome
+import com.irmex.admin.domain.model.Perfil
 import com.irmex.admin.domain.model.Roles
 import com.irmex.admin.domain.model.Session
+import com.irmex.admin.domain.repository.AccesoRepository
 import com.irmex.admin.domain.repository.AuthRepository
+import com.irmex.admin.domain.repository.DocumentoRepository
+import com.irmex.admin.domain.repository.PerfilRepository
 import com.irmex.admin.domain.repository.RenovacionRepository
 import com.irmex.admin.domain.repository.ResumenRepository
 import com.irmex.admin.domain.repository.TarjetaRepository
@@ -70,6 +75,14 @@ class MarcarTicketImportanteUseCase @Inject constructor(private val repo: Ticket
     suspend operator fun invoke(id: Int, importante: Boolean) = repo.marcarImportante(id, importante)
 }
 
+class MarcarTicketLeidoUseCase @Inject constructor(private val repo: TicketRepository) {
+    suspend operator fun invoke(id: Int, leido: Boolean) = repo.marcarLeido(id, leido)
+}
+
+class EliminarTicketUseCase @Inject constructor(private val repo: TicketRepository) {
+    suspend operator fun invoke(id: Int) = repo.eliminar(id)
+}
+
 class ObservarRenovacionesUseCase @Inject constructor(private val repo: RenovacionRepository) {
     operator fun invoke() = repo.observar()
 }
@@ -82,8 +95,20 @@ class ResolverRenovacionUseCase @Inject constructor(private val repo: Renovacion
     suspend operator fun invoke(id: Int, aprobar: Boolean) = repo.resolver(id, aprobar)
 }
 
-class ObtenerResumenUseCase @Inject constructor(private val repo: ResumenRepository) {
-    suspend operator fun invoke() = repo.obtener()
+class ObservarResumenUseCase @Inject constructor(private val repo: ResumenRepository) {
+    operator fun invoke() = repo.observar()
+}
+
+class RefrescarResumenUseCase @Inject constructor(private val repo: ResumenRepository) {
+    suspend operator fun invoke() = repo.refrescar()
+}
+
+class ObservarAccesosUseCase @Inject constructor(private val repo: AccesoRepository) {
+    operator fun invoke() = repo.observar()
+}
+
+class RefrescarAccesosUseCase @Inject constructor(private val repo: AccesoRepository) {
+    suspend operator fun invoke() = repo.refrescar()
 }
 
 class ObservarUsuariosUseCase @Inject constructor(private val repo: UsuarioRepository) {
@@ -103,5 +128,74 @@ class CambiarRolUseCase @Inject constructor(private val repo: UsuarioRepository)
     suspend operator fun invoke(id: Int, nuevoRol: String, nip: String): Outcome<Unit> {
         if (nip.isEmpty()) return Outcome.Failure("Escribe el NIP para autorizar el cambio.")
         return repo.cambiarRol(id, nuevoRol, nip)
+    }
+}
+
+// ---------------- Gestión de tarjetas ----------------
+
+class CrearTarjetaUseCase @Inject constructor(private val repo: TarjetaRepository) {
+    suspend operator fun invoke(numero: String, saldo: Int, estatus: String, usuarioId: Int?): Outcome<Unit> {
+        if (numero.length != 16 || !numero.all { it.isDigit() }) {
+            return Outcome.Failure("El número de tarjeta debe tener exactamente 16 dígitos.")
+        }
+        if (saldo < 0) return Outcome.Failure("El saldo inicial no puede ser negativo.")
+        return repo.crear(numero, saldo, estatus, usuarioId)
+    }
+}
+
+class AjustarVigenciaUseCase @Inject constructor(private val repo: TarjetaRepository) {
+    suspend operator fun invoke(id: Int, dias: Int): Outcome<Unit> {
+        if (dias == 0) return Outcome.Failure("Escribe cuántos días sumar (o restar con un número negativo).")
+        return repo.ajustarVigencia(id, dias)
+    }
+}
+
+/** Recarga de emergencia: acción sensible, el servidor exige el NIP maestro. */
+class RecargaManualUseCase @Inject constructor(private val repo: TarjetaRepository) {
+    suspend operator fun invoke(id: Int, monto: Double, nip: String): Outcome<Unit> {
+        if (monto <= 0.0) return Outcome.Failure("El monto debe ser mayor a cero.")
+        if (nip.isEmpty()) return Outcome.Failure("Escribe el NIP maestro para autorizar.")
+        return repo.recargaManual(id, monto, nip)
+    }
+}
+
+class AlternarEstatusTarjetaUseCase @Inject constructor(private val repo: TarjetaRepository) {
+    suspend operator fun invoke(id: Int, nip: String): Outcome<Unit> {
+        if (nip.isEmpty()) return Outcome.Failure("Escribe el NIP maestro para autorizar.")
+        return repo.alternarEstatus(id, nip)
+    }
+}
+
+class BorrarTarjetaUseCase @Inject constructor(private val repo: TarjetaRepository) {
+    suspend operator fun invoke(id: Int, nip: String): Outcome<Unit> {
+        if (nip.isEmpty()) return Outcome.Failure("Escribe el NIP maestro para autorizar.")
+        return repo.borrar(id, nip)
+    }
+}
+
+// ---------------- Mi perfil ----------------
+
+class ObservarPerfilUseCase @Inject constructor(private val repo: PerfilRepository) {
+    operator fun invoke() = repo.observar()
+}
+
+class RefrescarPerfilUseCase @Inject constructor(private val repo: PerfilRepository) {
+    suspend operator fun invoke() = repo.refrescar()
+}
+
+class GuardarPerfilUseCase @Inject constructor(private val repo: PerfilRepository) {
+    suspend operator fun invoke(perfil: Perfil): Outcome<Unit> {
+        if (perfil.nombre.isBlank()) return Outcome.Failure("El nombre no puede estar vacío.")
+        if (perfil.curp.isNotEmpty() && perfil.curp.length != 18) {
+            return Outcome.Failure("La CURP debe tener 18 caracteres.")
+        }
+        return repo.guardar(perfil)
+    }
+}
+
+class ObtenerDocumentoUseCase @Inject constructor(private val repo: DocumentoRepository) {
+    suspend operator fun invoke(nombreArchivo: String): Outcome<Documento> {
+        if (nombreArchivo.isBlank()) return Outcome.Failure("Esta solicitud no tiene un documento asociado.")
+        return repo.obtener(nombreArchivo)
     }
 }

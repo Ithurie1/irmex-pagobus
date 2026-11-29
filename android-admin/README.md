@@ -9,7 +9,8 @@ Room (caché offline) · DataStore (sesión) · Coroutines + Flow/StateFlow.
 
 ## Módulos
 Menú de inicio con una tarjeta por módulo (igual que el panel web): Gestión de Tarjetas, Estatus de Usuario,
-Gestor de Privilegios (solo superadmin, cambio de rol con NIP), Reportes de Uso, Verificar Documentos y Centro de Soporte.
+Gestor de Privilegios (solo superadmin, cambio de rol con NIP), Reportes de Uso, Verificar Documentos, Centro de Soporte y Mi Perfil.
+La gestión de tarjetas incluye alta, ajuste de vigencia, recarga manual, bloqueo y borrado (las acciones sensibles piden el NIP maestro).
 
 ## Arquitectura (`app/src/main/java/com/irmex/admin`)
 | Capa | Contenido |
@@ -23,6 +24,22 @@ Gestor de Privilegios (solo superadmin, cambio de rol con NIP), Reportes de Uso,
 La UI siempre observa Room (`Flow`). Al abrir una pantalla o deslizar para refrescar se descarga del servidor y se reemplaza
 la caché; si no hay internet se muestra la última información y un Snackbar. Se cachean: tarjetas, usuarios, tickets y
 renovaciones pendientes.
+
+## Centro de soporte
+Buzón con tres carpetas (Bandeja, Destacados y Leídos) como en la web. Cada ticket se puede marcar como leído, destacar,
+responder o eliminar (con confirmación). La bandeja muestra cuántos mensajes hay sin leer. Todo funciona sobre la caché de Room.
+
+## Reportes de uso
+Tarjetas de métricas, gráfica de barras de ingresos contra gastos (dibujada con Compose, sin librerías) y la auditoría de los
+últimos 50 accesos. El resumen y los accesos se guardan en Room, así que se ven también sin internet.
+
+## Verificar documentos
+Antes de aprobar o rechazar una renovación se puede abrir el documento del estudiante en un visor a pantalla completa:
+las imágenes (JPG/PNG) se muestran directo y los PDF se convierten a imágenes con `PdfRenderer` (hasta 5 páginas).
+
+## Seguridad de la sesión
+El token JWT se guarda en DataStore **cifrado con AES-256-GCM**; la llave está en Android Keystore y no sale del dispositivo
+(`data/local/TokenCipher.kt`). Si el dato no se puede descifrar, la app lo trata como sesión cerrada y pide iniciar sesión.
 
 ## Control de acceso
 `LoginUseCase` revisa el campo `rol` de `/api/login`; solo `admin` y `superadmin` entran. Un estudiante ve un diálogo y no se

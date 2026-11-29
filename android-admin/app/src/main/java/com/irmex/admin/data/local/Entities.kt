@@ -45,3 +45,34 @@ data class UsuarioEntity(
     val estatusTarjeta: String,
     val rol: String,
 )
+
+@Entity(tableName = "perfil")
+data class PerfilEntity(
+    @PrimaryKey val correo: String,
+    val nombre: String,
+    val curp: String,
+    val calle: String,
+    val numero: String,
+    val colonia: String,
+    val cp: String,
+    val fechaRegistro: String,
+)
+
+@Entity(tableName = "resumen")
+data class ResumenEntity(
+    @PrimaryKey val id: Int = 1,
+    val totalEstudiantes: Int,
+    val tarjetasActivas: Int,
+    val tarjetasInactivas: Int,
+    val totalIngresos: Double,
+    val totalGastos: Double,
+)
+
+@Entity(tableName = "accesos")
+data class AccesoEntity(
+    /** Posición en la lista del servidor (más reciente primero). */
+    @PrimaryKey val orden: Int,
+    val correo: String,
+    val rol: String,
+    val fecha: String,
+)

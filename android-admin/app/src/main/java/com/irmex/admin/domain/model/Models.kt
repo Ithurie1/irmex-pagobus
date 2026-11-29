@@ -4,6 +4,18 @@ data class Session(
     val token: String,
     val nombre: String,
     val rol: String,
+    val correo: String = "",
+)
+
+data class Perfil(
+    val nombre: String,
+    val correo: String,
+    val curp: String,
+    val calle: String,
+    val numero: String,
+    val colonia: String,
+    val cp: String,
+    val fechaRegistro: String,
 )
 
 data class Tarjeta(
@@ -49,4 +61,13 @@ data class Usuario(
     val correo: String,
     val estatusTarjeta: String,
     val rol: String,
+)
+
+/** Documento de un estudiante listo para mostrarse: una imagen por página (PNG/JPEG en bytes). */
+class Documento(val nombre: String, val paginas: List<ByteArray>)
+
+data class AccesoLog(
+    val correo: String,
+    val rol: String,
+    val fecha: String,
 )
